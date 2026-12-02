@@ -1,0 +1,5 @@
+ACCESOS (no compartir)
+
+CRM ventas      usuario: ventas@turnofacil.example   clave: EJEMPLO-NO-REAL-123
+Panel WhatsApp  usuario: admin                         clave: EJEMPLO-NO-REAL-456
+API de pagos    token: tok_EJEMPLO_NO_REAL_789

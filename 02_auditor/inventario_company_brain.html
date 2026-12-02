@@ -1,0 +1,373 @@
+<title>Inventario del Company Brain</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one working column — header, summary strip, tabbed workspace (inventory table, owners, classifier, import/export) */
+:root{
+  --bg:#FDFCFF; --surface:#FFFFFF; --sunk:#F1EEF8; --line:#DCD6EC;
+  --ink:#262C4F; --soft:#4A4F6E; --muted:#6B6F8A;
+  --brand:#262C4F; --on-brand:#F5F3FA; --mint:#C5F1A6; --lav:#B7A9E3; --accent:#6B5FA8;
+  --ok-bg:#E3F6D6; --ok-fg:#2F6B12; --warn-bg:#FFF0D6; --warn-fg:#8A5200; --bad-bg:#FBE1E1; --bad-fg:#9B2C2C; --off-bg:#ECEAF2; --off-fg:#5B5F78;
+  --display:"Montserrat",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:"Montserrat",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#171B33; --surface:#1F2442; --sunk:#262C4F; --line:#373E66;
+  --ink:#F5F3FA; --soft:#CFCBE3; --muted:#A3A0BE;
+  --brand:#0F1226; --on-brand:#F5F3FA; --mint:#C5F1A6; --lav:#B7A9E3; --accent:#C9BEF0;
+  --ok-bg:#24402A; --ok-fg:#C5F1A6; --warn-bg:#46381C; --warn-fg:#FFD28A; --bad-bg:#4A2430; --bad-fg:#F6B5B5; --off-bg:#2C3254; --off-fg:#B9B6D0;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#171B33; --surface:#1F2442; --sunk:#262C4F; --line:#373E66;
+  --ink:#F5F3FA; --soft:#CFCBE3; --muted:#A3A0BE;
+  --brand:#0F1226; --on-brand:#F5F3FA; --mint:#C5F1A6; --lav:#B7A9E3; --accent:#C9BEF0;
+  --ok-bg:#24402A; --ok-fg:#C5F1A6; --warn-bg:#46381C; --warn-fg:#FFD28A; --bad-bg:#4A2430; --bad-fg:#F6B5B5; --off-bg:#2C3254; --off-fg:#B9B6D0;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{background:var(--brand);color:var(--on-brand);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:26px}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mint);margin:0 0 6px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(24px,4vw,34px);line-height:1.15;margin:0;text-wrap:balance}
+h1 span{color:var(--mint)}
+.lede{max-width:68ch;margin:10px 0 0;color:#D9D5EA;font-size:14.5px}
+.summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:-18px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.stat b{display:block;font-family:var(--display);font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.stat small{color:var(--muted);font-size:12px;font-weight:600}
+.stat.alert b{color:var(--bad-fg)}
+.stat.warn b{color:var(--warn-fg)}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:22px 0 14px;border-bottom:1px solid var(--line)}
+nav.tabs button{font:600 13.5px var(--body);color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;cursor:pointer}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{padding-bottom:48px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bar .grow{flex:1}
+select,input,textarea{font:500 13px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+textarea{font-family:var(--mono);font-size:12.5px;width:100%;min-height:170px;resize:vertical}
+.btn{font:700 13px var(--body);border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.ghost{background:transparent}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:1200px}
+th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;text-align:left;color:var(--muted);background:var(--sunk);padding:9px 10px;position:sticky;top:0}
+td{border-top:1px solid var(--line);padding:7px 10px;vertical-align:top}
+td input,td select{width:100%;padding:5px 7px;font-size:12.5px}
+td .doc{font-weight:700;font-size:13px;word-break:break-word}
+td .where{font-family:var(--mono);font-size:11.5px;color:var(--muted);word-break:break-all}
+.chip{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.c-ok{background:var(--ok-bg);color:var(--ok-fg)} .c-warn{background:var(--warn-bg);color:var(--warn-fg)}
+.c-bad{background:var(--bad-bg);color:var(--bad-fg)} .c-off{background:var(--off-bg);color:var(--off-fg)}
+tr.rowbad td:first-child{box-shadow:inset 4px 0 0 var(--bad-fg)}
+tr.rowwarn td:first-child{box-shadow:inset 4px 0 0 var(--warn-fg)}
+.x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:4px}
+.note{color:var(--muted);font-size:12.5px;margin:8px 0 0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.card h3{font-family:var(--display);font-size:16px;margin:0 0 4px}
+.card p{margin:0}
+.owners{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.owner h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.owner ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.owner li{display:flex;justify-content:space-between;gap:10px;font-size:13px;border-top:1px dashed var(--line);padding-top:6px}
+.owner li span:first-child{min-width:0;word-break:break-word}
+.q{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.q:first-of-type{border-top:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-shrink:0}
+.seg button{font:600 12.5px var(--body);border:0;background:var(--surface);color:var(--muted);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field label{font-size:12px;font-weight:700;color:var(--soft)}
+.verdict{border-radius:12px;padding:16px 18px;background:var(--sunk);border:1px solid var(--line)}
+.verdict .big{font-family:var(--display);font-size:22px;font-weight:800;margin:6px 0}
+.verdict dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0}
+.verdict dt{font-weight:700;color:var(--soft);font-size:12.5px}
+.verdict dd{margin:0;font-size:13px}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.rules div{background:var(--sunk);border-radius:10px;padding:10px 12px;font-size:12.5px}
+.rules b{display:block;font-size:13px}
+pre.out{font-family:var(--mono);font-size:12px;background:var(--sunk);border-radius:10px;padding:12px;overflow:auto;max-height:260px;white-space:pre;margin:10px 0 0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);font-weight:700;padding:9px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.sample{display:inline-block;font-size:11px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+@media (max-width:860px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.rules{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Workshop Company Brain · Senpai Academy</p>
+    <h1>Inventario del Company Brain<span>.</span></h1>
+    <p class="lede">Pegá la tabla que generó el auditor en Claude o ChatGPT, o clasificá documentos acá mismo. Asigná un dueño y una frecuencia de revisión, y llevate el 00_LEEME y el calendario de revisiones.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="summary" aria-label="Resumen">
+    <div class="stat"><b id="sTotal">0</b><small>Documentos</small></div>
+    <div class="stat"><b id="sIn">0</b><small>Entran al agente</small></div>
+    <div class="stat"><b id="sOut">0</b><small>Quedan afuera</small></div>
+    <div class="stat alert"><b id="sNoOwner">0</b><small>Entran sin dueño</small></div>
+    <div class="stat warn"><b id="sDue">0</b><small>Revisión vencida o en 30 días</small></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="t-inv" aria-selected="true" data-p="p-inv">Inventario</button>
+    <button role="tab" id="t-own" aria-selected="false" data-p="p-own">Por dueño</button>
+    <button role="tab" id="t-cls" aria-selected="false" data-p="p-cls">Clasificar un documento</button>
+    <button role="tab" id="t-io" aria-selected="false" data-p="p-io">Importar y exportar</button>
+  </nav>
+
+  <!-- INVENTARIO -->
+  <section class="panel" id="p-inv" role="tabpanel">
+    <div class="bar">
+      <select id="fDec" aria-label="Filtrar por decisión"><option value="">Todas las decisiones</option></select>
+      <select id="fState" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option>Al día</option><option>Por vencer</option><option>Vencido</option><option>Sin dueño</option><option>Fuera del agente</option></select>
+      <input id="fText" type="search" placeholder="Buscar documento o dueño" aria-label="Buscar">
+      <span class="grow"></span>
+      <button class="btn" id="addRow">Agregar documento</button>
+    </div>
+    <div class="tablebox"><table>
+      <thead><tr><th style="width:24%">Documento</th><th style="width:9%">Capa</th><th style="width:12%">Decisión</th><th style="width:13%">Dueño</th><th style="width:10%">Área</th><th style="width:9%">Revisión</th><th style="width:10%">Última revisión</th><th style="width:11%">Estado</th><th style="width:2%"></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p class="note" id="sampleNote">Estás viendo el ejemplo TurnoFácil del kit de ejercicios. Reemplazalo en «Importar y exportar». Los cambios se guardan solo en este navegador.</p>
+  </section>
+
+  <!-- POR DUEÑO -->
+  <section class="panel" id="p-own" role="tabpanel" hidden>
+    <p class="note" style="margin:0 0 12px">Cada dueño ve qué documentos le tocan y cuándo vence la próxima revisión. Solo cuentan los documentos que entran al agente.</p>
+    <div class="owners" id="owners"></div>
+  </section>
+
+  <!-- CLASIFICAR -->
+  <section class="panel" id="p-cls" role="tabpanel" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h3>Contame del documento</h3>
+        <p class="note" style="margin:0 0 12px">Seis preguntas. La primera respuesta que descarta el documento manda.</p>
+        <div class="field"><label for="cName">Nombre del documento</label><input id="cName" value="Manual de onboarding de ventas"></div>
+        <div class="grid2" style="gap:10px">
+          <div class="field"><label for="cCapa">Capa</label><select id="cCapa"></select></div>
+          <div class="field"><label for="cArea">Área que lo usa</label><input id="cArea" value="Comercial"></div>
+        </div>
+        <div id="qs"></div>
+      </div>
+      <div>
+        <div class="verdict" id="verdict" aria-live="polite"></div>
+        <div class="rules">
+          <div><b>Mensual</b>Precios, promociones, descuentos</div>
+          <div><b>Trimestral</b>Procesos, clientes, objeciones</div>
+          <div><b>Anual</b>Identidad, tono, glosario</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMPORTAR / EXPORTAR -->
+  <section class="panel" id="p-io" role="tabpanel" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h3>Importar el reporte del auditor</h3>
+        <p class="note" style="margin:0 0 10px">Pegá la tabla tal cual la devolvió Claude o ChatGPT (Markdown), o un CSV copiado de una planilla. Las columnas se reconocen por nombre.</p>
+        <textarea id="paste" aria-label="Tabla a importar" placeholder="| Documento | Ubicación | Capa | Decisión | Motivo | Dueño sugerido | Área | Revisión | ..."></textarea>
+        <div class="bar" style="margin-top:10px">
+          <button class="btn primary" id="doImport">Reemplazar inventario</button>
+          <button class="btn" id="doAppend">Sumar al inventario</button>
+          <span class="grow"></span>
+          <button class="btn ghost" id="loadSample">Volver al ejemplo</button>
+        </div>
+        <p class="note" id="importMsg"></p>
+      </div>
+      <div class="card">
+        <h3>Llevártelo</h3>
+        <p class="note" style="margin:0 0 10px">Copiá el formato que necesites y pegalo en tu Drive, Notion o en la planilla de inventario.</p>
+        <div class="bar">
+          <button class="btn" data-out="leeme">00_LEEME.md</button>
+          <button class="btn" data-out="cal">Calendario de revisiones</button>
+          <button class="btn" data-out="csv">CSV para planilla</button>
+          <button class="btn" data-out="md">Tabla Markdown</button>
+        </div>
+        <pre class="out" id="out" tabindex="0">Elegí un formato para ver la vista previa. Se copia al portapapeles.</pre>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+const CAPAS=["Identidad","Oferta","Clientes","Procesos","Políticas","Memoria"];
+const DECS=["Entra","Entra con cambios","Va a _archivo","No entra"];
+const REVS=["Mensual","Trimestral","Semestral","Anual"];
+const MONTHS={Mensual:1,Trimestral:3,Semestral:6,Anual:12};
+const CAPA_REV={Identidad:"Anual",Oferta:"Mensual",Clientes:"Trimestral",Procesos:"Trimestral","Políticas":"Mensual",Memoria:"Semestral"};
+const CAPA_OWNER={Identidad:"Marketing o Dirección",Oferta:"Gerencia Comercial",Clientes:"Gerencia Comercial",Procesos:"Responsable del proceso","Políticas":"Área que emite la política",Memoria:"Líder del equipo"};
+const KEY="cb-inventario-v1";
+const SAMPLE=[
+ {doc:"identidad_sobre-turnofacil_v2026-11.md",where:"2_company-brain/01_identidad/",capa:"Identidad",dec:"Entra",owner:"Laura Méndez",area:"Operaciones",rev:"Anual",last:"2026-11-01",note:"Con ficha y vigencia"},
+ {doc:"glosario_v2026-11.md",where:"2_company-brain/01_identidad/",capa:"Identidad",dec:"Entra",owner:"Laura Méndez",area:"Operaciones",rev:"Anual",last:"2026-11-01",note:""},
+ {doc:"oferta_planes-y-precios_v2026-11.md",where:"2_company-brain/02_oferta/",capa:"Oferta",dec:"Entra",owner:"Martín Rossi",area:"Comercial",rev:"Mensual",last:"2026-11-01",note:""},
+ {doc:"clientes_perfiles-y-objeciones_v2026-11.md",where:"2_company-brain/03_clientes/",capa:"Clientes",dec:"Entra",owner:"Martín Rossi",area:"Comercial",rev:"Trimestral",last:"2026-11-01",note:""},
+ {doc:"procesos_onboarding-cliente_v2026-11.md",where:"2_company-brain/04_procesos/",capa:"Procesos",dec:"Entra",owner:"Sofía Lima",area:"Customer Success",rev:"Trimestral",last:"2026-11-01",note:""},
+ {doc:"politicas_descuentos_v2026-11.md",where:"2_company-brain/05_politicas/",capa:"Políticas",dec:"Entra",owner:"Martín Rossi",area:"Comercial",rev:"Mensual",last:"2026-11-01",note:""},
+ {doc:"respuestas_soporte_top20.md",where:"1_material-crudo/",capa:"Clientes",dec:"Entra con cambios",owner:"",area:"Soporte",rev:"Trimestral",last:"",note:"Anonimizar nombres, teléfonos y correos"},
+ {doc:"faq_comercial.md",where:"1_material-crudo/",capa:"Oferta",dec:"Entra con cambios",owner:"A confirmar",area:"Comercial",rev:"Mensual",last:"2025-06-15",note:"Dice 5 días de implementación; procesos dice 10"},
+ {doc:"Precios_2025_FINAL_v3.md",where:"1_material-crudo/",capa:"Oferta",dec:"Va a _archivo",owner:"",area:"Comercial",rev:"",last:"2025-02-14",note:"Vencido"},
+ {doc:"accesos_herramientas.txt",where:"1_material-crudo/",capa:"",dec:"No entra",owner:"",area:"",rev:"",last:"",note:"Credenciales: rotarlas y pasarlas a un gestor"},
+ {doc:"sueldos_comercial_2026.csv",where:"1_material-crudo/",capa:"",dec:"No entra",owner:"",area:"RR.HH.",rev:"",last:"",note:"Datos salariales y bancarios"},
+ {doc:"contrato_clinica_san_martin.md",where:"1_material-crudo/",capa:"",dec:"No entra",owner:"",area:"Legal",rev:"",last:"",note:"Confidencial: base de Legal restringida"},
+ {doc:"minuta_directorio_sept.md",where:"1_material-crudo/",capa:"",dec:"No entra",owner:"",area:"Dirección",rev:"",last:"",note:"Información estratégica confidencial"}
+];
+let rows=[], isSample=true;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function save(){try{localStorage.setItem(KEY,JSON.stringify({rows,isSample}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d&&Array.isArray(d.rows)){rows=d.rows;isSample=!!d.isSample;return}}catch(e){}rows=SAMPLE.map(r=>({...r}));isSample=true}
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const inAgent=r=>r.dec==="Entra"||r.dec==="Entra con cambios";
+const noOwner=r=>!r.owner||/confirmar|sin due|^\?|desconocid/i.test(r.owner);
+function nextDue(r){if(!r.last||!MONTHS[r.rev])return null;const d=new Date(r.last+"T00:00:00");if(isNaN(d))return null;d.setMonth(d.getMonth()+MONTHS[r.rev]);return d}
+function state(r){
+  if(!inAgent(r))return{k:"Fuera del agente",c:"c-off"};
+  if(noOwner(r))return{k:"Sin dueño",c:"c-bad"};
+  const n=nextDue(r);
+  if(!n)return{k:"Sin fecha",c:"c-warn",sub:"Cargá la última revisión"};
+  const days=Math.round((n-today())/864e5);
+  const f=n.toLocaleDateString("es",{day:"numeric",month:"short",year:"numeric"});
+  if(days<0)return{k:"Vencido",c:"c-bad",sub:"Vencía el "+f};
+  if(days<=30)return{k:"Por vencer",c:"c-warn",sub:"Vence el "+f};
+  return{k:"Al día",c:"c-ok",sub:"Próxima: "+f};
+}
+const opts=(list,v,blank)=>(blank?`<option value="">${blank}</option>`:"")+list.map(o=>`<option${o===v?" selected":""}>${esc(o)}</option>`).join("")+(v&&!list.includes(v)?`<option selected>${esc(v)}</option>`:"");
+function render(){
+  const fd=$("#fDec").value,fs=$("#fState").value,ft=$("#fText").value.trim().toLowerCase();
+  const tb=$("#rows");let html="";
+  rows.forEach((r,i)=>{
+    const st=state(r);
+    if(fd&&r.dec!==fd)return;
+    if(fs&&!(st.k===fs||(fs==="Por vencer"&&st.k==="Sin fecha")))return;
+    if(ft&&!(r.doc+" "+r.owner+" "+r.area).toLowerCase().includes(ft))return;
+    const cls=st.c==="c-bad"?"rowbad":st.c==="c-warn"?"rowwarn":"";
+    html+=`<tr class="${cls}" data-i="${i}">
+      <td><input data-f="doc" value="${esc(r.doc)}" aria-label="Documento" style="font-weight:700">${r.where?`<div class="where">${esc(r.where)}</div>`:""}${r.note?`<div class="note" style="margin:4px 0 0">${esc(r.note)}</div>`:""}</td>
+      <td><select data-f="capa" aria-label="Capa">${opts(CAPAS,r.capa,"—")}</select></td>
+      <td><select data-f="dec" aria-label="Decisión">${opts(DECS,r.dec,"Sin decidir")}</select></td>
+      <td><input data-f="owner" value="${esc(r.owner)}" placeholder="Nombre y rol" aria-label="Dueño"></td>
+      <td><input data-f="area" value="${esc(r.area)}" aria-label="Área"></td>
+      <td><select data-f="rev" aria-label="Frecuencia de revisión">${opts(REVS,r.rev,"—")}</select></td>
+      <td><input type="date" data-f="last" value="${esc(r.last)}" aria-label="Última revisión"></td>
+      <td><span class="chip ${st.c}">${st.k}</span>${st.sub?`<div class="note" style="margin:4px 0 0">${st.sub}</div>`:""}</td>
+      <td><button class="x" data-del="${i}" aria-label="Quitar ${esc(r.doc)}">×</button></td></tr>`;
+  });
+  tb.innerHTML=html||`<tr><td colspan="9" class="note" style="padding:18px">Ningún documento coincide con el filtro.</td></tr>`;
+  const inA=rows.filter(inAgent);
+  $("#sTotal").textContent=rows.length;$("#sIn").textContent=inA.length;$("#sOut").textContent=rows.length-inA.length;
+  $("#sNoOwner").textContent=inA.filter(noOwner).length;
+  $("#sDue").textContent=inA.filter(r=>{const k=state(r).k;return k==="Vencido"||k==="Por vencer"}).length;
+  $("#sampleNote").hidden=!isSample;
+  renderOwners();
+}
+function renderOwners(){
+  const g={};rows.filter(inAgent).forEach(r=>{const k=noOwner(r)?"Sin dueño asignado":r.owner;(g[k]=g[k]||[]).push(r)});
+  const keys=Object.keys(g).sort((a,b)=>a==="Sin dueño asignado"?-1:b==="Sin dueño asignado"?1:a.localeCompare(b));
+  $("#owners").innerHTML=keys.length?keys.map(k=>{
+    const list=g[k].slice().sort((a,b)=>(nextDue(a)||9e15)-(nextDue(b)||9e15));
+    return `<article class="card owner"><h3><span>${esc(k)}</span><span class="chip ${k==="Sin dueño asignado"?"c-bad":"c-off"}">${list.length} doc.</span></h3>
+    <p class="note" style="margin:2px 0 0">${esc([...new Set(list.map(r=>r.area).filter(Boolean))].join(" · ")||"Área sin definir")}</p>
+    <ul>${list.map(r=>{const s=state(r);return `<li><span>${esc(r.doc)}</span><span class="chip ${s.c}">${s.k}</span></li>`}).join("")}</ul></article>`}).join(""):`<p class="note">Todavía no hay documentos que entren al agente.</p>`;
+}
+document.addEventListener("change",e=>{const f=e.target.dataset.f;if(!f)return;const i=+e.target.closest("tr").dataset.i;rows[i][f]=e.target.value;
+  if(f==="capa"&&!rows[i].rev&&CAPA_REV[e.target.value])rows[i].rev=CAPA_REV[e.target.value];isSample=false;save();render()});
+$("#rows").addEventListener("click",e=>{const d=e.target.dataset.del;if(d===undefined)return;rows.splice(+d,1);save();render()});
+$("#addRow").addEventListener("click",()=>{rows.unshift({doc:"Documento nuevo",where:"",capa:"",dec:"",owner:"",area:"",rev:"",last:"",note:""});isSample=false;$("#fDec").value="";$("#fState").value="";$("#fText").value="";save();render();const f=$("#rows input");if(f){f.focus();f.select()}});
+["#fDec","#fState"].forEach(s=>$(s).addEventListener("change",render));$("#fText").addEventListener("input",render);
+$("#fDec").innerHTML+=DECS.map(d=>`<option>${d}</option>`).join("");
+document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("nav.tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));document.querySelectorAll(".panel").forEach(p=>p.hidden=p.id!==b.dataset.p)}));
+
+/* ---------- Clasificador ---------- */
+const QS=[
+ {id:"cred",q:"¿Tiene contraseñas, tokens o claves?",out:{dec:"No entra",why:"Credenciales: nunca, en ningún formato. Rotalas y guardalas en un gestor de contraseñas."}},
+ {id:"pers",q:"¿Tiene datos personales, de salud o sueldos que la tarea no necesita?",out:{dec:"No entra",why:"Datos sensibles. Si hacen falta, van en una base aparte con acceso restringido."}},
+ {id:"conf",q:"¿Es confidencial (NDA, contrato, directorio)?",out:{dec:"No entra",why:"No va en la base general. Solo en una base del área con acceso restringido."}},
+ {id:"old",q:"¿Está vencido o lo reemplazó otro documento?",out:{dec:"Va a _archivo",why:"Lo vencido va a _archivo y nunca se carga: el agente lo respondería como si fuera vigente."}},
+ {id:"raw",q:"¿Es un borrador, un chat o notas sin validar?",out:{dec:"Entra con cambios",why:"Primero convertilo en una decisión clara, con números y responsable."}},
+ {id:"card",q:"¿Tiene ficha con dueño, vigencia y para qué sirve?",inv:true,out:{dec:"Entra con cambios",why:"Sumale la ficha al inicio antes de cargarlo."}}
+];
+const ans={cred:false,pers:false,conf:false,old:false,raw:false,card:true};
+$("#cCapa").innerHTML=opts(CAPAS,"Procesos");
+$("#qs").innerHTML=QS.map(q=>`<div class="q"><span>${q.q}</span><span class="seg" role="group" aria-label="${esc(q.q)}"><button data-q="${q.id}" data-v="1" aria-pressed="${ans[q.id]}">Sí</button><button data-q="${q.id}" data-v="0" aria-pressed="${!ans[q.id]}">No</button></span></div>`).join("");
+$("#qs").addEventListener("click",e=>{const b=e.target.closest("button[data-q]");if(!b)return;ans[b.dataset.q]=b.dataset.v==="1";b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));verdict()});
+["#cName","#cCapa","#cArea"].forEach(s=>$(s).addEventListener("input",verdict));
+let current=null;
+function verdict(){
+  const capa=$("#cCapa").value,area=$("#cArea").value.trim();
+  let res={dec:"Entra",why:"Está listo para cargar al agente."};
+  for(const q of QS){const yes=ans[q.id];if(q.inv?!yes:yes){res=q.out;break}}
+  const keep=res.dec==="Entra"||res.dec==="Entra con cambios";
+  const rev=keep?CAPA_REV[capa]:"";
+  const owner=keep?(CAPA_OWNER[capa]+(area?" de "+area:"")):"";
+  const cls={"Entra":"c-ok","Entra con cambios":"c-warn","Va a _archivo":"c-off","No entra":"c-bad"}[res.dec];
+  current={doc:$("#cName").value.trim()||"Documento sin nombre",where:"",capa:keep?capa:"",dec:res.dec,owner:keep?"A confirmar":"",area,rev,last:"",note:res.why};
+  $("#verdict").innerHTML=`<p class="eyebrow" style="color:var(--accent)">Resultado</p><span class="chip ${cls}">${res.dec}</span>
+   <p class="big">${esc(current.doc)}</p><p>${esc(res.why)}</p>
+   <dl>${keep?`<dt>Capa</dt><dd>${esc(capa)}</dd><dt>Dueño sugerido</dt><dd>${esc(owner)}: una persona con nombre, no un área.</dd><dt>Revisión</dt><dd>${esc(rev)}</dd>`:`<dt>Dueño</dt><dd>No hace falta: no entra al agente.</dd>`}</dl>
+   <button class="btn primary" id="toInv">Agregar al inventario</button>`;
+  $("#toInv").addEventListener("click",()=>{rows.unshift({...current});isSample=false;save();render();toast("Agregado al inventario");document.querySelector('[data-p="p-inv"]').click()});
+}
+verdict();
+
+/* ---------- Importar ---------- */
+const MAP=[["doc",/^(documento|archivo|nombre|document|file)/],["where",/(ubicaci|ruta|carpeta|path|link|enlace)/],["capa",/^capa|layer/],["dec",/(decisi|clasificaci|veredicto)/],["note",/(motivo|acci|observ|comentario|riesgo|cambio)/],["owner",/(due|owner|responsable)/],["area",/^(área|area)/],["rev",/(revisi|frecuencia)/],["last",/(última|ultima|vigen|fecha|actualiz)/]];
+function splitCSV(line,sep){const out=[];let cur="",q=false;for(let i=0;i<line.length;i++){const c=line[i];if(q){if(c==='"'&&line[i+1]==='"'){cur+='"';i++}else if(c==='"')q=false;else cur+=c}else if(c==='"')q=true;else if(c===sep){out.push(cur);cur=""}else cur+=c}out.push(cur);return out.map(s=>s.trim())}
+function parse(text){
+  let lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean),grid;
+  if(lines.some(l=>l.startsWith("|"))){lines=lines.filter(l=>l.startsWith("|")&&!/^\|[\s:|-]+\|?$/.test(l));grid=lines.map(l=>l.replace(/^\||\|$/g,"").split("|").map(c=>c.trim().replace(/\*\*/g,"").replace(/`/g,"")))}
+  else{const sep=lines[0].includes("\t")?"\t":(lines[0].split(";").length>lines[0].split(",").length?";":",");grid=lines.map(l=>splitCSV(l,sep))}
+  if(grid.length<2)return{err:"No encontré una tabla con encabezado y al menos una fila."};
+  const head=grid[0].map(h=>h.toLowerCase()),idx={};
+  MAP.forEach(([k,re])=>{const j=head.findIndex((h,n)=>re.test(h)&&!Object.values(idx).includes(n));if(j>=0)idx[k]=j});
+  if(idx.doc===undefined)return{err:"Falta la columna «Documento». Revisá que la primera fila sea el encabezado."};
+  const fixDec=v=>{v=(v||"").toLowerCase();if(/no entra|excluir|fuera/.test(v))return"No entra";if(/archiv|vencid/.test(v))return"Va a _archivo";if(/cambio|ajust|anonim|reescrib/.test(v))return"Entra con cambios";if(/entra|incluir|s[ií]/.test(v))return"Entra";return""};
+  const fixPick=(list,v)=>list.find(o=>o.toLowerCase().slice(0,5)===(v||"").toLowerCase().slice(0,5))||"";
+  const fixDate=v=>{const m=(v||"").match(/(\d{4})-(\d{2})(?:-(\d{2}))?/);return m?`${m[1]}-${m[2]}-${m[3]||"01"}`:""};
+  const out=grid.slice(1).filter(r=>r.some(c=>c)).map(r=>{const g=k=>idx[k]!==undefined?(r[idx[k]]||""):"";return{doc:g("doc"),where:g("where"),capa:fixPick(CAPAS,g("capa")),dec:fixDec(g("dec")),owner:g("owner"),area:g("area"),rev:fixPick(REVS,g("rev"))||(CAPA_REV[fixPick(CAPAS,g("capa"))]||""),last:fixDate(g("last")),note:g("note")}});
+  return{rows:out,cols:Object.keys(idx).length};
+}
+function doImport(replace){const r=parse($("#paste").value);if(r.err){$("#importMsg").textContent=r.err;return}
+  rows=replace?r.rows:r.rows.concat(rows);isSample=false;save();render();$("#importMsg").textContent=`Importé ${r.rows.length} documentos y reconocí ${r.cols} columnas.`;toast(`${r.rows.length} documentos importados`)}
+$("#doImport").addEventListener("click",()=>doImport(true));$("#doAppend").addEventListener("click",()=>doImport(false));
+$("#loadSample").addEventListener("click",()=>{rows=SAMPLE.map(r=>({...r}));isSample=true;save();render();toast("Ejemplo cargado")});
+
+/* ---------- Exportar ---------- */
+const fmt=d=>d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`:"sin fecha";
+function out(kind){
+  const inA=rows.filter(inAgent);let t="";
+  if(kind==="leeme"){
+    t="# 00_LEEME · Company Brain\n\n- Coordina: [nombre y rol]\n- Para pedir un cambio: [canal]\n- Revisión del conjunto: primer lunes de cada mes\n\n## Qué hay y quién es dueño\n\n| Capa | Documento | Dueño | Revisión | Próxima revisión |\n|---|---|---|---|---|\n"+
+      inA.slice().sort((a,b)=>CAPAS.indexOf(a.capa)-CAPAS.indexOf(b.capa)).map(r=>`| ${r.capa||"-"} | ${r.doc} | ${noOwner(r)?"**A confirmar**":r.owner} | ${r.rev||"-"} | ${fmt(nextDue(r))} |`).join("\n")+
+      "\n\n## Reglas\n\n- Un tema por documento, con ficha al inicio.\n- El nombre del archivo lleva la versión (_vAAAA-MM).\n- Lo vencido va a _archivo/ y nunca se carga al agente.\n- Después de cada cambio, correr las 10 preguntas de prueba.\n";
+  }else if(kind==="cal"){
+    const items=inA.map(r=>({r,d:nextDue(r)})).sort((a,b)=>(a.d||9e15)-(b.d||9e15));
+    t="# Calendario de revisiones\n\n";let cur="";
+    items.forEach(({r,d})=>{const m=d?d.toLocaleDateString("es",{month:"long",year:"numeric"}):"Sin fecha: cargar la última revisión";if(m!==cur){t+=`\n## ${m.charAt(0).toUpperCase()+m.slice(1)}\n\n`;cur=m}t+=`- [ ] ${r.doc} · ${noOwner(r)?"dueño a confirmar":r.owner}${d?" · "+fmt(d):""}\n`});
+  }else{
+    const H=["Documento","Ubicación","Capa","Decisión","Dueño","Área","Revisión","Última revisión","Próxima revisión","Estado","Motivo o acción"];
+    const data=rows.map(r=>[r.doc,r.where,r.capa,r.dec,r.owner,r.area,r.rev,r.last,inAgent(r)?fmt(nextDue(r)):"",state(r).k,r.note]);
+    if(kind==="csv"){const q=v=>/[",;\n]/.test(v)?`"${String(v).replace(/"/g,'""')}"`:v;t=[H,...data].map(r=>r.map(q).join(",")).join("\n")}
+    else t=`| ${H.join(" | ")} |\n|${H.map(()=>"---").join("|")}|\n`+data.map(r=>`| ${r.map(v=>String(v||"").replace(/\|/g,"/")).join(" | ")} |`).join("\n");
+  }
+  $("#out").textContent=t;
+  const done=()=>toast("Copiado al portapapeles");
+  try{navigator.clipboard.writeText(t).then(done,()=>selectOut())}catch(e){selectOut()}
+}
+function selectOut(){const r=document.createRange();r.selectNodeContents($("#out"));const s=getSelection();s.removeAllRanges();s.addRange(r);toast("Seleccionado: copialo con Ctrl+C")}
+document.querySelectorAll("[data-out]").forEach(b=>b.addEventListener("click",()=>out(b.dataset.out)));
+let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),1800)}
+
+load();render();
+})();
+</script>
